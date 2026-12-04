@@ -69,7 +69,7 @@ fun MonitorScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Sensor MQ-8 · Galpão 01", style = MaterialTheme.typography.titleMedium)
+        Text("Sensor MQ-8 · Planta Piloto H2V · Pecém", style = MaterialTheme.typography.titleMedium)
 
         Card(
             modifier = Modifier.fillMaxWidth(),
