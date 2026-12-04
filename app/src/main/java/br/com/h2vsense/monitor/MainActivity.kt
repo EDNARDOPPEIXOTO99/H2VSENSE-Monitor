@@ -1,6 +1,11 @@
 package br.com.h2vsense.monitor
 
+import android.content.Context
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,12 +22,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.h2vsense.monitor.ui.MonitorViewModel
@@ -30,6 +37,8 @@ import br.com.h2vsense.monitor.ui.screens.HistoryScreen
 import br.com.h2vsense.monitor.ui.screens.MonitorScreen
 import br.com.h2vsense.monitor.ui.screens.SettingsScreen
 import br.com.h2vsense.monitor.ui.theme.H2VSENSETheme
+
+private const val DANGER_VIBRATION_MILLIS = 500L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,8 +62,16 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 @Composable
 fun H2VSENSEApp(viewModel: MonitorViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[selected]
+
+    LaunchedEffect(state.pendingDangerVibration) {
+        if (state.pendingDangerVibration) {
+            vibrateOnDanger(context)
+            viewModel.consumeDangerVibration()
+        }
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("H2VSENSE Monitor") }) },
@@ -82,5 +99,19 @@ fun H2VSENSEApp(viewModel: MonitorViewModel = viewModel()) {
                 modifier = modifier
             )
         }
+    }
+}
+
+private fun vibrateOnDanger(context: Context) {
+    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Vibrator::class.java)
+    }
+    if (vibrator?.hasVibrator() == true) {
+        vibrator.vibrate(
+            VibrationEffect.createOneShot(DANGER_VIBRATION_MILLIS, VibrationEffect.DEFAULT_AMPLITUDE)
+        )
     }
 }

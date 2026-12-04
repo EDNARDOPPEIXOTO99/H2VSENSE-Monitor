@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -55,5 +57,39 @@ class MonitorViewModelTest {
         val vm = MonitorViewModel(source = silentSource, clock = { 0L })
         vm.updateThresholds(warningPpm = 3_000.0, dangerPpm = 2_000.0)
         assertEquals(1_000.0, vm.state.value.thresholds.warningPpm, 0.0)
+    }
+
+    @Test
+    fun vibracaoDisparaApenasNaTransicaoParaPerigo() {
+        val vm = MonitorViewModel(source = silentSource, clock = { 0L })
+
+        vm.onNewValue(100.0)    // NORMAL
+        assertFalse(vm.state.value.pendingDangerVibration)
+
+        vm.onNewValue(1_500.0)  // ATENCAO
+        assertFalse(vm.state.value.pendingDangerVibration)
+
+        vm.onNewValue(4_500.0)  // ATENCAO -> PERIGO
+        assertTrue(vm.state.value.pendingDangerVibration)
+
+        vm.consumeDangerVibration()
+        assertFalse(vm.state.value.pendingDangerVibration)
+
+        vm.onNewValue(5_000.0)  // PERIGO -> PERIGO (não deve vibrar novamente)
+        assertFalse(vm.state.value.pendingDangerVibration)
+
+        vm.onNewValue(1_200.0)  // PERIGO -> ATENCAO
+        assertFalse(vm.state.value.pendingDangerVibration)
+
+        vm.onNewValue(4_000.0)  // ATENCAO -> PERIGO (nova transição)
+        assertTrue(vm.state.value.pendingDangerVibration)
+    }
+
+    @Test
+    fun vibracaoDisparaQuandoPrimeiraLeituraJaEhPerigo() {
+        val vm = MonitorViewModel(source = silentSource, clock = { 0L })
+
+        vm.onNewValue(4_500.0)  // inicial -> PERIGO
+        assertTrue(vm.state.value.pendingDangerVibration)
     }
 }

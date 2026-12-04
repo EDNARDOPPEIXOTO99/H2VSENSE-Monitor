@@ -22,7 +22,8 @@ data class MonitorUiState(
     val thresholds: Thresholds = Thresholds(),
     val intervalMillis: Long = 1_000L,
     val isRunning: Boolean = false,
-    val alertCount: Int = 0
+    val alertCount: Int = 0,
+    val pendingDangerVibration: Boolean = false
 )
 
 class MonitorViewModel(
@@ -73,6 +74,10 @@ class MonitorViewModel(
         }
     }
 
+    fun consumeDangerVibration() {
+        _state.update { it.copy(pendingDangerVibration = false) }
+    }
+
     internal fun onNewValue(ppm: Double) {
         _state.update { s ->
             val level = AlertClassifier.classify(ppm, s.thresholds)
@@ -80,10 +85,13 @@ class MonitorViewModel(
             val previousLevel = s.current?.level ?: AlertLevel.NORMAL
             // Conta um novo alerta só quando o nível sobe de NORMAL para ATENÇÃO/PERIGO.
             val newAlert = previousLevel == AlertLevel.NORMAL && level != AlertLevel.NORMAL
+            // Dispara vibração apenas na transição de entrada para PERIGO.
+            val enteredDanger = previousLevel != AlertLevel.PERIGO && level == AlertLevel.PERIGO
             s.copy(
                 current = reading,
                 history = (listOf(reading) + s.history).take(MAX_HISTORY),
-                alertCount = s.alertCount + if (newAlert) 1 else 0
+                alertCount = s.alertCount + if (newAlert) 1 else 0,
+                pendingDangerVibration = s.pendingDangerVibration || enteredDanger
             )
         }
     }
