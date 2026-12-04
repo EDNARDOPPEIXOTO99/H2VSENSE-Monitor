@@ -92,4 +92,25 @@ class MonitorViewModelTest {
         vm.onNewValue(4_500.0)  // inicial -> PERIGO
         assertTrue(vm.state.value.pendingDangerVibration)
     }
+
+    @Test
+    fun picoDaSessaoRegistraMaiorValorEEZeradoAoLimparHistorico() {
+        val vm = MonitorViewModel(source = silentSource, clock = { 0L })
+        assertEquals(0.0, vm.state.value.peakPpm, 0.0)
+
+        vm.onNewValue(500.0)
+        assertEquals(500.0, vm.state.value.peakPpm, 0.0)
+
+        vm.onNewValue(3_200.0)
+        assertEquals(3_200.0, vm.state.value.peakPpm, 0.0)
+
+        vm.onNewValue(1_200.0)
+        assertEquals(3_200.0, vm.state.value.peakPpm, 0.0)
+
+        vm.clearHistory()
+        assertEquals(0.0, vm.state.value.peakPpm, 0.0)
+
+        vm.onNewValue(800.0)
+        assertEquals(800.0, vm.state.value.peakPpm, 0.0)
+    }
 }

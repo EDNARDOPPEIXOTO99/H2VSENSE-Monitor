@@ -121,7 +121,10 @@ fun MonitorScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Alertas na sessão: ${state.alertCount}")
+            Column {
+                Text("Alertas na sessão: ${state.alertCount}")
+                Text("Pico da sessão: ${formatPpm(state.peakPpm)}")
+            }
             if (state.isRunning) {
                 OutlinedButton(onClick = onToggle) { Text("Pausar") }
             } else {

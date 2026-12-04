@@ -23,6 +23,7 @@ data class MonitorUiState(
     val intervalMillis: Long = 1_000L,
     val isRunning: Boolean = false,
     val alertCount: Int = 0,
+    val peakPpm: Double = 0.0,
     val pendingDangerVibration: Boolean = false
 )
 
@@ -58,7 +59,7 @@ class MonitorViewModel(
     fun toggle() = if (_state.value.isRunning) stop() else start()
 
     fun clearHistory() {
-        _state.update { it.copy(history = emptyList(), alertCount = 0) }
+        _state.update { it.copy(history = emptyList(), alertCount = 0, peakPpm = 0.0) }
     }
 
     fun updateThresholds(warningPpm: Double, dangerPpm: Double) {
@@ -91,6 +92,7 @@ class MonitorViewModel(
                 current = reading,
                 history = (listOf(reading) + s.history).take(MAX_HISTORY),
                 alertCount = s.alertCount + if (newAlert) 1 else 0,
+                peakPpm = maxOf(s.peakPpm, ppm),
                 pendingDangerVibration = s.pendingDangerVibration || enteredDanger
             )
         }
